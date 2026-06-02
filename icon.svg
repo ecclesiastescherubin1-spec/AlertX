@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="100%" height="100%">
+  <defs>
+    <!-- Background Gradient -->
+    <linearGradient id="bg-grad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#ff4b3e" />
+      <stop offset="100%" stop-color="#cc1b10" />
+    </linearGradient>
+    
+    <!-- Shield Shadow -->
+    <filter id="shadow" x="-10%" y="-10%" width="120%" height="120%">
+      <feDropShadow dx="0" dy="8" stdDeviation="12" flood-color="#000000" flood-opacity="0.3" />
+    </filter>
+  </defs>
+
+  <!-- Background Base (for maskable icon support) -->
+  <rect width="512" height="512" fill="#0f172a" />
+
+  <!-- Shield Group -->
+  <g filter="url(#shadow)">
+    <!-- Outer Glowing Ring -->
+    <rect x="64" y="64" width="384" height="384" rx="96" fill="url(#bg-grad)" />
+    
+    <!-- Heartbeat / Cross symbol -->
+    <!-- The Cross -->
+    <path d="M 224,140 H 288 V 372 H 224 Z" fill="#ffffff" opacity="0.15" />
+    <path d="M 140,224 H 372 V 288 H 140 Z" fill="#ffffff" opacity="0.15" />
+    
+    <!-- The Heartbeat Pulse Line -->
+    <path d="M 110,256 H 180 L 205,150 L 235,362 L 270,220 L 290,290 L 310,256 H 402" 
+          fill="none" 
+          stroke="#ffffff" 
+          stroke-width="28" 
+          stroke-linecap="round" 
+          stroke-linejoin="round" />
+          
+    <!-- Glowing Pulse Dot -->
+    <circle cx="310" cy="256" r="16" fill="#ffffff" />
+  </g>
+  
+  <!-- Sleek AlertX Text overlay or styling -->
+  <text x="256" y="420" 
+        font-family="'Outfit', 'Inter', sans-serif" 
+        font-size="36" 
+        font-weight="900" 
+        fill="#ffffff" 
+        letter-spacing="4" 
+        text-anchor="middle">ALERTX</text>
+</svg>

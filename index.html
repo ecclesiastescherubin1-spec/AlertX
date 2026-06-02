@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <!-- PWA Responsive Viewport Setup -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  
+  <title>AlertX - Emergency Health Alert System</title>
+  
+  <!-- SEO Meta Tags -->
+  <meta name="description" content="AlertX is a smart emergency health alert app that detects falls/shakes, triggers SOS alerts, and shares location & medical details with caregivers instantly.">
+  <meta name="theme-color" content="#ff3b30">
+  
+  <!-- Web App Manifest & Service Worker Register -->
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icon.svg">
+  
+  <!-- CSS Stylesheet -->
+  <link rel="stylesheet" href="style.css">
+  
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+  
+  <!-- Leaflet Map CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+</head>
+<body>
+
+  <!-- Floating Notification Toast Container -->
+  <div class="toast-container" id="toast-container"></div>
+
+  <!-- Main Mobile App Interface Wrapper -->
+  <main class="app-container" id="app-container">
+    
+    <!-- Top Navigation & Brand Header -->
+    <header class="app-header">
+      <div class="brand">
+        <!-- SVG Pulse Logo (matches icon.svg style) -->
+        <svg class="brand-icon" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <rect width="512" height="512" rx="96" fill="#ff3b30"/>
+          <path d="M 110,256 H 180 L 205,150 L 235,362 L 270,220 L 290,290 L 310,256 H 402" fill="none" stroke="#ffffff" stroke-width="32" stroke-linecap="round" stroke-linejoin="round"/>
+        </svg>
+        <h1 class="brand-title">AlertX</h1>
+      </div>
+      
+      <!-- Network Connectivity & SOS Badge -->
+      <div class="status-badge">
+        <span class="status-dot" id="system-status-dot"></span>
+        <span id="system-status-text">Monitored</span>
+      </div>
+    </header>
+
+    <!-- Scrollable Content Tabs Viewport -->
+    <section class="app-content">
+      
+      <!-- TAB 1: SOS TRIGGER SCREEN -->
+      <div class="tab-pane active" id="tab-sos">
+        <div class="sos-view-container">
+          
+          <!-- Normal Safe State Status Panel -->
+          <div class="monitoring-card">
+            <div class="monitoring-pulse">
+              <i class="fa-solid fa-shield-halved"></i>
+            </div>
+            <div class="monitoring-info">
+              <h2 class="monitoring-title">System Status: Secure</h2>
+              <p class="monitoring-subtitle" id="connection-status">Sync Link Offline</p>
+            </div>
+          </div>
+          
+          <!-- SOS Pulsing Circle Trigger Button -->
+          <div class="sos-button-wrapper">
+            <div class="sos-glow-ring"></div>
+            <div class="sos-ripple-1"></div>
+            <div class="sos-ripple-2"></div>
+            <button class="sos-button" id="sos-btn-trigger">
+              <span class="sos-text">SOS</span>
+              <span class="sos-subtext">Hold to Alert</span>
+            </button>
+          </div>
+          
+          <!-- Shake Sensor Controls & Helper Simulation -->
+          <div class="trigger-control-card">
+            <div class="trigger-info">
+              <i class="fa-solid fa-mobile-screen-button trigger-icon"></i>
+              <div class="text-left">
+                <h3 class="trigger-title">Shake to Alert</h3>
+                <p class="trigger-desc">Trigger SOS by shaking device</p>
+              </div>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="shake-toggle-sensor" checked>
+              <span class="slider"></span>
+            </label>
+          </div>
+          
+          <!-- Interactive Action Buttons -->
+          <div class="hud-actions">
+            <!-- Simulated Shake button for desktops -->
+            <button class="simulate-btn" id="btn-simulate-shake">
+              <i class="fa-solid fa-hand-sparkles"></i> Simulate Device Shake (SOS)
+            </button>
+            <button class="simulate-btn" id="btn-simulate-fall">
+              <i class="fa-solid fa-person-falling"></i> Simulate Fall Event (SOS)
+            </button>
+            
+            <!-- Sound Test Indicator -->
+            <div class="sound-toggle-bar">
+              <span>Siren Sound Test (On Alert)</span>
+              <button class="sound-toggle-btn" id="sound-mute-btn" title="Toggle Siren Sound">
+                <i class="fa-solid fa-volume-high"></i>
+              </button>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- TAB 2: DIGITAL MEDICAL CARD -->
+      <div class="tab-pane" id="tab-profile">
+        <h2 class="hidden">Medical Card</h2>
+        <p class="card-header-desc">In an emergency, first responders can access this digital card. Your details are saved locally.</p>
+        
+        <!-- Glowing Premium Digital Health Card -->
+        <article class="id-card">
+          <div class="id-card-top">
+            <div class="id-card-title-group">
+              <h3>EMERGENCY HEALTH CARD</h3>
+              <span>AlertX Medical Profile</span>
+            </div>
+            <i class="fa-solid fa-heart-pulse id-medical-cross"></i>
+          </div>
+          <div class="id-card-body">
+            <div class="id-item">
+              <span class="id-label">Full Name</span>
+              <span class="id-value" id="card-name">John Doe</span>
+            </div>
+            <div class="id-item">
+              <span class="id-label">Blood Type</span>
+              <span class="id-value blood-type" id="card-blood">O+</span>
+            </div>
+            <div class="id-item">
+              <span class="id-label">Age</span>
+              <span class="id-value" id="card-age">68</span>
+            </div>
+            <div class="id-item">
+              <span class="id-label">Sync Code</span>
+              <span class="id-value" id="card-sync" style="color: var(--color-blue);">---</span>
+            </div>
+            <div class="id-item full-width">
+              <span class="id-label">Medical Conditions</span>
+              <span class="id-value" id="card-conditions">Hypertension, Chronic Heart Disease</span>
+            </div>
+            <div class="id-item full-width">
+              <span class="id-label">Allergies</span>
+              <span class="id-value" id="card-allergies">Penicillin</span>
+            </div>
+            <div class="id-item full-width">
+              <span class="id-label">Current Medications</span>
+              <span class="id-value" id="card-medications">Lisinopril 10mg daily</span>
+            </div>
+          </div>
+        </article>
+
+        <!-- Edit Form -->
+        <section class="form-section">
+          <h3 class="form-title">
+            <i class="fa-solid fa-user-pen"></i> Edit Patient Details
+          </h3>
+          
+          <form id="profile-edit-form" onsubmit="return false;">
+            <div class="form-group">
+              <label for="input-name">PATIENT NAME</label>
+              <input type="text" id="input-name" class="form-control" placeholder="John Doe" required>
+            </div>
+            
+            <div class="form-row">
+              <div class="form-group">
+                <label for="input-age">AGE</label>
+                <input type="number" id="input-age" class="form-control" placeholder="68" min="1" max="120" required>
+              </div>
+              <div class="form-group">
+                <label for="input-blood">BLOOD GROUP</label>
+                <select id="input-blood" class="form-control">
+                  <option value="A+">A+</option>
+                  <option value="A-">A-</option>
+                  <option value="B+">B+</option>
+                  <option value="B-">B-</option>
+                  <option value="AB+">AB+</option>
+                  <option value="AB-">AB-</option>
+                  <option value="O+">O+</option>
+                  <option value="O-">O-</option>
+                </select>
+              </div>
+            </div>
+            
+            <div class="form-group">
+              <label for="input-conditions">CHRONIC CONDITIONS</label>
+              <input type="text" id="input-conditions" class="form-control" placeholder="e.g. Epilepsy, Diabetes, Heart Disease">
+            </div>
+            
+            <div class="form-group">
+              <label for="input-allergies">ALLERGIES</label>
+              <input type="text" id="input-allergies" class="form-control" placeholder="e.g. Penicillin, Nuts, Latex">
+            </div>
+            
+            <div class="form-group">
+              <label for="input-medications">CURRENT MEDICATIONS</label>
+              <input type="text" id="input-medications" class="form-control" placeholder="e.g. Metformin, Insulin, Beta Blockers">
+            </div>
+            
+            <button type="submit" class="btn-primary" id="btn-save-profile">
+              <i class="fa-solid fa-floppy-disk"></i> Save Medical Card
+            </button>
+          </form>
+        </section>
+      </div>
+
+      <!-- TAB 3: CONTACTS & SYNC PANEL -->
+      <div class="tab-pane" id="tab-contacts">
+        <h2 class="hidden">Contacts</h2>
+        
+        <!-- Live Synchronization Status Card -->
+        <div class="sync-card">
+          <h3 class="sync-card-title">
+            <i class="fa-solid fa-rotate-right"></i> Caregiver Device Sync
+          </h3>
+          <p class="sync-card-desc">Share this code with your caregiver. They can enter it on their device to track your safety live.</p>
+          
+          <div class="code-display-box">
+            <span class="sync-code" id="display-sync-code">------</span>
+            <button class="btn-copy" id="btn-copy-code">
+              <i class="fa-solid fa-copy"></i> Copy
+            </button>
+          </div>
+          <p class="trigger-desc" id="sync-connection-text">Waiting for connection...</p>
+        </div>
+
+        <!-- Emergency Contacts Registry -->
+        <section class="contacts-section">
+          <h3 class="section-subtitle">
+            <i class="fa-solid fa-user-shield"></i> Emergency Contacts
+          </h3>
+          
+          <!-- Contacts List -->
+          <div class="contact-list" id="contact-list-container">
+            <!-- Dynamically Rendered Contacts -->
+          </div>
+
+          <!-- Add Contact Form -->
+          <div class="form-section">
+            <h4 class="form-title">
+              <i class="fa-solid fa-user-plus"></i> Add Emergency Contact
+            </h4>
+            
+            <form id="contact-add-form" onsubmit="return false;">
+              <div class="form-group">
+                <label for="contact-name">CONTACT NAME</label>
+                <input type="text" id="contact-name" class="form-control" placeholder="e.g., Sarah Doe" required>
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="contact-relationship">RELATIONSHIP</label>
+                  <input type="text" id="contact-relationship" class="form-control" placeholder="e.g., Daughter, Doctor" required>
+                </div>
+                <div class="form-group">
+                  <label for="contact-phone">PHONE NUMBER</label>
+                  <input type="tel" id="contact-phone" class="form-control" placeholder="e.g., +15550199" required>
+                </div>
+              </div>
+              <button type="submit" class="btn-primary" id="btn-add-contact">
+                <i class="fa-solid fa-plus"></i> Add Contact
+              </button>
+            </form>
+          </div>
+        </section>
+      </div>
+
+      <!-- TAB 4: CAREGIVER DESK MONITORING PORTAL -->
+      <div class="tab-pane" id="tab-caregiver">
+        <h2 class="hidden">Caregiver Dashboard</h2>
+
+        <!-- Caregiver Connection Setup -->
+        <div class="caregiver-setup-card" id="caregiver-setup-card">
+          <i class="fa-solid fa-house-laptop caregiver-setup-icon"></i>
+          <h3>Caregiver Monitoring Link</h3>
+          <p>Enter the patient's 6-digit Sync Code generated from their device to establish a real-time health-monitoring bridge.</p>
+          
+          <form id="caregiver-connect-form" onsubmit="return false;">
+            <div class="sync-input-group">
+              <input type="text" id="input-sync-code" class="form-control sync-input" maxlength="7" placeholder="AX-XXXX" required>
+              <button type="submit" class="btn-connect" id="btn-connect-patient">CONNECT</button>
+            </div>
+          </form>
+        </div>
+
+        <!-- Caregiver Active Monitoring Desk Panel -->
+        <div class="monitoring-desk" id="monitoring-desk">
+          
+          <!-- Connection Panel Details -->
+          <div class="desk-header">
+            <div class="desk-header-patient">
+              <div class="status-dot" id="desk-status-dot"></div>
+              <span class="desk-patient-name" id="desk-patient-name">Patient Name</span>
+            </div>
+            <button class="btn-disconnect-patient" id="btn-disconnect-patient">Disconnect</button>
+          </div>
+
+          <!-- Leaflet Interactive Map -->
+          <div class="map-outer-container">
+            <div id="map"></div>
+          </div>
+          
+          <button class="simulate-btn" id="btn-simulate-movement" style="margin-top: -8px;">
+            <i class="fa-solid fa-route"></i> Simulate Live Patient Walk
+          </button>
+
+          <!-- Sync Patient Health Info -->
+          <div class="desk-patient-card-holder">
+            <h4 class="desk-patient-card-title">Patient Medical Summary</h4>
+            <div class="id-card-body desk-grid">
+              <div class="id-item">
+                <span class="id-label">Age</span>
+                <span class="id-value" id="desk-patient-age">--</span>
+              </div>
+              <div class="id-item">
+                <span class="id-label">Blood Type</span>
+                <span class="id-value blood-type" id="desk-patient-blood">--</span>
+              </div>
+              <div class="id-item full-width">
+                <span class="id-label">Conditions</span>
+                <span class="id-value" id="desk-patient-conditions">--</span>
+              </div>
+              <div class="id-item full-width">
+                <span class="id-label">Allergies</span>
+                <span class="id-value" id="desk-patient-allergies">--</span>
+              </div>
+              <div class="id-item full-width">
+                <span class="id-label">Medications</span>
+                <span class="id-value" id="desk-patient-medications">--</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Caregiver Incoming Critical SOS Emergency Alarm Overlay -->
+          <div class="caregiver-sos-alert" id="caregiver-sos-alert">
+            <i class="fa-solid fa-circle-radiation alert-siren-icon"></i>
+            <h3 class="alert-heading">CRITICAL SOS INCOMING</h3>
+            <p class="monitoring-subtitle" style="color: var(--text-secondary); margin-bottom: 24px;">Emergency triggered on patient's device</p>
+            
+            <p class="alert-patient-name" id="alert-display-name">Patient Name</p>
+
+            <!-- Quick Access medical detail card -->
+            <div class="id-card" style="margin-bottom: 30px; border-color: rgba(255, 59, 48, 0.4); text-align: left; background: #1a0f0f;">
+              <div class="id-card-body">
+                <div class="id-item">
+                  <span class="id-label" style="color: #ff8a84;">Blood Group</span>
+                  <span class="id-value blood-type" id="alert-display-blood">--</span>
+                </div>
+                <div class="id-item">
+                  <span class="id-label" style="color: #ff8a84;">Age</span>
+                  <span class="id-value" id="alert-display-age">--</span>
+                </div>
+                <div class="id-item full-width">
+                  <span class="id-label" style="color: #ff8a84;">Chronic Conditions</span>
+                  <span class="id-value" id="alert-display-conditions" style="color: white;">--</span>
+                </div>
+                <div class="id-item full-width">
+                  <span class="id-label" style="color: #ff8a84;">Severe Allergies</span>
+                  <span class="id-value" id="alert-display-allergies" style="color: white;">--</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- EMS Actions HUD Overlay -->
+            <div class="hud-actions">
+              <button class="btn-hud-action btn-ems" id="btn-ems-dispatch">
+                <i class="fa-solid fa-truck-medical"></i> Dispatch EMS Services
+              </button>
+              
+              <!-- EMS Countdown HUD -->
+              <div class="ems-dispatch-hud" id="ems-dispatch-hud">
+                <div class="ems-hud-title">
+                  <i class="fa-solid fa-spinner fa-spin"></i> Ambulance Dispatched
+                </div>
+                <div class="ems-hud-eta" id="ems-eta-timer">Estimated ETA: 7m 42s</div>
+              </div>
+
+              <a class="btn-hud-action btn-call" id="btn-caregiver-call" href="tel:+15550199">
+                <i class="fa-solid fa-phone"></i> Voice Call Patient
+              </a>
+              <button class="btn-hud-action btn-resolve" id="btn-caregiver-resolve">
+                <i class="fa-solid fa-check"></i> Mark Alert as Resolved
+              </button>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+    </section>
+
+    <!-- Bottom Navigation App Tab Bar -->
+    <nav class="app-tabbar">
+      <button class="tab-item active" data-tab="tab-sos">
+        <i class="fa-solid fa-circle-exclamation"></i>
+        <span>SOS Alert</span>
+      </button>
+      <button class="tab-item" data-tab="tab-profile">
+        <i class="fa-solid fa-id-card"></i>
+        <span>Medical ID</span>
+      </button>
+      <button class="tab-item" data-tab="tab-contacts">
+        <i class="fa-solid fa-user-group"></i>
+        <span>Contacts</span>
+      </button>
+      <button class="tab-item" data-tab="tab-caregiver">
+        <i class="fa-solid fa-house-medical"></i>
+        <span>Caregiver</span>
+      </button>
+    </nav>
+
+    <!-- SOS TRIGGER COUNTDOWN CONFIRMATION SCREEN OVERLAY -->
+    <div class="countdown-overlay" id="countdown-overlay">
+      <h3 class="countdown-title">EMERGENCY ALERT TRIGGERED</h3>
+      <p class="countdown-warning">Notifying Caregivers and EMS in...</p>
+      
+      <!-- Ring Circle Countdown Timer -->
+      <div class="timer-container">
+        <svg class="timer-svg">
+          <circle class="timer-circle-bg" cx="90" cy="90" r="75"></circle>
+          <circle class="timer-circle-progress" id="timer-progress-ring" cx="90" cy="90" r="75"></circle>
+        </svg>
+        <span class="timer-number" id="countdown-timer-text">5</span>
+      </div>
+      
+      <button class="cancel-btn" id="btn-countdown-cancel">
+        <i class="fa-solid fa-circle-xmark"></i> CANCEL ALERT
+      </button>
+    </div>
+
+  </main>
+
+  <!-- Leaflet Map Script JS -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <!-- MQTT Client for real-time pub/sub sync -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/mqtt/4.3.7/mqtt.min.js"></script>
+  <!-- Main Application Logic Script -->
+  <script src="app.js"></script>
+</body>
+</html>
